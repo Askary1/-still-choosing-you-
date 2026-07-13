@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>A Date, Perhaps?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,500&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  /* ============ CONFIG — edit these two lines to personalize ============ */
+  /* Change the names below (search FROM_NAME / TO_NAME in the script at the bottom) */
+  /* ======================================================================= */
+
+  :root{
+    --ivory: #FBF3EC;
+    --wine: #6B2737;
+    --blush: #F3D9DD;
+    --gold: #C9A24C;
+    --charcoal: #3A2A2E;
+    --rose: #A8455B;
+    --shadow: rgba(107, 39, 55, 0.16);
+  }
+
+  *{ box-sizing: border-box; }
+
+  html, body{
+    margin: 0;
+    padding: 0;
+    min-height: 100vh;
+    background: var(--ivory);
+    font-family: 'Jost', sans-serif;
+    color: var(--charcoal);
+    overflow-x: hidden;
+  }
+
+  body{
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 32px 16px;
+    position: relative;
+    min-height: 100vh;
+  }
+
+  /* ambient drifting petals */
+  .petals{
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+  }
+  .petal{
+    position: absolute;
+    top: -40px;
+    opacity: 0.5;
+    animation: drift linear infinite;
+  }
+  @keyframes drift{
+    0%   { transform: translateY(0) translateX(0) rotate(0deg); }
+    100% { transform: translateY(110vh) translateX(40px) rotate(220deg); }
+  }
+  @media (prefers-reduced-motion: reduce){
+    .petal{ animation: none; display:none; }
+  }
+
+  .card{
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 560px;
+    background: #fff;
+    border-radius: 20px;
+    box-shadow: 0 24px 60px var(--shadow), 0 2px 8px var(--shadow);
+    padding: 44px 40px 36px;
+    border: 1px solid #f1e2e0;
+  }
+
+  @media (max-width: 480px){
+    .card{ padding: 32px 22px 28px; }
+  }
+
+  /* progress: blooming flowers */
+  .progress{
+    display: flex;
+    justify-content: center;
+    gap: 18px;
+    margin-bottom: 30px;
+  }
+  .bud{
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--blush);
+    position: relative;
+    transition: transform 0.4s ease, background 0.4s ease;
+  }
+  .bud.active{
+    background: var(--gold);
+    transform: scale(1.25);
+  }
+  .bud.done{
+    background: var(--wine);
+  }
+  .bud.done::after{
+    content: "❀";
+    position: absolute;
+    top: -13px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 13px;
+    color: var(--wine);
+  }
+
+  .eyebrow{
+    text-align: center;
+    font-size: 12px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--rose);
+    margin-bottom: 8px;
+    font-weight: 500;
+  }
+
+  h1, h2{
+    font-family: 'Cormorant Garamond', serif;
+    text-align: center;
+    color: var(--wine);
+    margin: 0 0 8px;
+    line-height: 1.15;
+  }
+  h1{ font-size: 38px; font-weight: 600; }
+  h2{ font-size: 30px; font-weight: 600; }
+
+  .sub{
+    text-align: center;
+    font-size: 15.5px;
+    color: #7a6367;
+    font-weight: 300;
+    margin: 0 auto 30px;
+    max-width: 400px;
+    line-height: 1.5;
+  }
+
+  .step{ display: none; }
+  .step.visible{ display: block; animation: fadeUp 0.5s ease; }
+  @keyframes fadeUp{
+    from{ opacity: 0; transform: translateY(10px); }
+    to{ opacity: 1; transform: translateY(0); }
+  }
+
+  /* Step 1: ask */
+  .ask-wrap{
+    position: relative;
+    min-height: 190px;
+  }
+  .ask-buttons{
+    display: flex;
+    justify-content: center;
+    gap: 18px;
+    margin-top: 26px;
+    flex-wrap: wrap;
+    position: relative;
+    min-height: 60px;
+  }
+  .btn{
+    font-family: 'Jost', sans-serif;
+    font-size: 15px;
+    font-weight: 500;
+    padding: 13px 30px;
+    border-radius: 30px;
+    border: none;
+    cursor: pointer;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+  }
+  .btn:focus-visible{
+    outline: 3px solid var(--gold);
+    outline-offset: 2px;
+  }
+  .btn-primary{
+    background: var(--wine);
+    color: #fff;
+    box-shadow: 0 8px 20px rgba(107,39,55,0.28);
+  }
+  .btn-primary:hover{ transform: translateY(-2px); background: var(--rose); }
+  .btn-ghost{
+    background: transparent;
+    color: #a08589;
+    border: 1.5px solid #e6d3d3;
+    position: relative;
+  }
+  .btn-ghost.dodging{
+    position: absolute;
+  }
+
+  .yes-scale{ transition: transform 0.3s ease; }
+
+  /* Step 2: calendar */
+  .months{
+    display: flex;
+    gap: 22px;
+    overflow-x: auto;
+    padding-bottom: 6px;
+    scrollbar-width: thin;
+  }
+  .month{
+    flex: 0 0 auto;
+    width: 100%;
+    min-width: 230px;
+  }
+  .month-title{
+    text-align: center;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 20px;
+    color: var(--wine);
+    margin-bottom: 10px;
+    font-weight: 600;
+  }
+  .weekdays, .days{
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+  }
+  .weekdays span{
+    text-align: center;
+    font-size: 10.5px;
+    letter-spacing: 1px;
+    color: #b79a9d;
+    text-transform: uppercase;
+    padding-bottom: 4px;
+  }
+  .day{
+    aspect-ratio: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13.5px;
+    border-radius: 50%;
+    border: none;
+    background: transparent;
+    color: var(--charcoal);
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease;
+  }
+  .day:hover:not(:disabled){ background: var(--blush); }
+  .day:disabled{ color: #ddd0cf; cursor: default; }
+  .day.empty{ visibility: hidden; }
+  .day.selected{
+    background: var(--wine);
+    color: #fff;
+    font-weight: 600;
+  }
+  .day:focus-visible{ outline: 2px solid var(--gold); outline-offset: 2px; }
+
+  .times{
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: 26px;
+  }
+  .chip{
+    padding: 10px 18px;
+    border-radius: 20px;
+    border: 1.5px solid var(--blush);
+    background: #fff;
+    font-family: 'Jost', sans-serif;
+    font-size: 13.5px;
+    color: var(--charcoal);
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  .chip:hover{ border-color: var(--rose); }
+  .chip.selected{
+    background: var(--wine);
+    border-color: var(--wine);
+    color: #fff;
+  }
+  .chip:focus-visible{ outline: 2px solid var(--gold); outline-offset: 2px; }
+
+  .section-label{
+    text-align: center;
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--rose);
+    margin: 26px 0 10px;
+    font-weight: 500;
+  }
+
+  /* Step 3: dinner cards */
+  .cards{
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-top: 8px;
+  }
+  @media (max-width: 480px){
+    .cards{ grid-template-columns: 1fr; }
+  }
+  .vibe-card{
+    border: 1.5px solid var(--blush);
+    border-radius: 14px;
+    padding: 18px 16px;
+    text-align: left;
+    background: #fffdfc;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  .vibe-card:hover{ border-color: var(--rose); transform: translateY(-2px); }
+  .vibe-card.selected{
+    border-color: var(--wine);
+    background: var(--blush);
+  }
+  .vibe-card:focus-visible{ outline: 2px solid var(--gold); outline-offset: 2px; }
+  .vibe-emoji{ font-size: 24px; margin-bottom: 6px; display:block; }
+  .vibe-name{
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 19px;
+    font-weight: 600;
+    color: var(--wine);
+    margin-bottom: 3px;
+  }
+  .vibe-desc{ font-size: 12.5px; color: #8a7276; font-weight: 300; line-height: 1.4; }
+
+  /* Step 4: summary */
+  .summary-box{
+    background: var(--blush);
+    border-radius: 16px;
+    padding: 24px 26px;
+    margin: 22px 0;
+  }
+  .summary-row{
+    display: flex;
+    justify-content: space-between;
+    padding: 9px 0;
+    border-bottom: 1px solid rgba(107,39,55,0.12);
+    font-size: 14.5px;
+  }
+  .summary-row:last-child{ border-bottom: none; }
+  .summary-label{ color: var(--rose); font-weight: 500; }
+  .summary-value{ color: var(--charcoal); font-weight: 500; text-align: right; }
+
+  .nav-row{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 30px;
+  }
+  .btn-back{
+    background: none;
+    border: none;
+    color: #a08589;
+    font-size: 13.5px;
+    cursor: pointer;
+    font-family: 'Jost', sans-serif;
+    padding: 8px;
+  }
+  .btn-back:hover{ color: var(--wine); }
+  .btn-back:focus-visible{ outline: 2px solid var(--gold); outline-offset: 2px; }
+
+  /* final confirmed screen */
+  .confirmed{
+    text-align: center;
+    padding: 10px 0;
+  }
+  .confirmed .seal{
+    font-size: 46px;
+    margin-bottom: 14px;
+    display: inline-block;
+    animation: pop 0.6s ease;
+  }
+  @keyframes pop{
+    0%{ transform: scale(0); }
+    60%{ transform: scale(1.2); }
+    100%{ transform: scale(1); }
+  }
+
+  .disabled-look{ opacity: 0.45; pointer-events: none; }
+</style>
+
+<style>
+button,.chip,.day,.vibe-card{-webkit-tap-highlight-color:transparent;touch-action:manipulation;}
+</style>
+</head>
+<body>
+
+<div class="petals" id="petals"></div>
+
+<div class="card">
+
+  <div class="progress" id="progressDots">
+    <div class="bud active" data-step="1"></div>
+    <div class="bud" data-step="2"></div>
+    <div class="bud" data-step="3"></div>
+    <div class="bud" data-step="4"></div>
+  </div>
+
+  <!-- STEP 1 — ASK -->
+  <div class="step visible" id="step1">
+    <div class="eyebrow">A small question</div>
+    <h1>Will you go on a date with me?</h1>
+    <p class="sub">No wrong answers here. Just one very right one.</p>
+    <div class="ask-wrap">
+      <div class="ask-buttons" id="askButtons">
+        <button type="button" class="btn btn-primary yes-scale" id="yesBtn">Yes, obviously 💛</button>
+        <button type="button" class="btn btn-ghost" id="maybeBtn">Let me think...</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 2 — CALENDAR -->
+  <div class="step" id="step2">
+    <div class="eyebrow">Step two</div>
+    <h2>Pick the day</h2>
+    <p class="sub">Whenever suits you best — I'll clear my whole calendar around it.</p>
+    <div class="months" id="monthsWrap"></div>
+
+    <div class="section-label">and a time</div>
+    <div class="times" id="timesWrap">
+      <button type="button" class="chip" data-time="Brunch · 11:00 AM">Brunch · 11am</button>
+      <button type="button" class="chip" data-time="Afternoon · 3:00 PM">Afternoon · 3pm</button>
+      <button type="button" class="chip" data-time="Evening · 7:00 PM">Evening · 7pm</button>
+      <button type="button" class="chip" data-time="Late Night · 9:30 PM">Late Night · 9:30pm</button>
+    </div>
+
+    <div class="nav-row">
+      <button type="button" class="btn-back" data-back="1">← back</button>
+      <button type="button" class="btn btn-primary" id="toStep3" disabled>Continue</button>
+    </div>
+  </div>
+
+  <!-- STEP 3 — DATE TYPE -->
+  <div class="step" id="step3">
+    <div class="eyebrow">Step three</div>
+    <h2>Pick the food</h2>
+    <p class="sub">What are you in the mood to eat?</p>
+    <div class="cards" id="vibeCards">
+      <button type="button" class="vibe-card" data-vibe="Sushi">
+        <span class="vibe-emoji">🍣</span>
+        <div class="vibe-name">Sushi</div>
+        <div class="vibe-desc">Fresh, light, and a little fancy</div>
+      </button>
+      <button type="button" class="vibe-card" data-vibe="Pasta">
+        <span class="vibe-emoji">🍝</span>
+        <div class="vibe-name">Pasta</div>
+        <div class="vibe-desc">Warm, comforting, always right</div>
+      </button>
+      <button type="button" class="vibe-card" id="otherCard" data-vibe="">
+        <span class="vibe-emoji">🍽️</span>
+        <div class="vibe-name">Something Else</div>
+        <div class="vibe-desc">Tell me what you're craving</div>
+      </button>
+    </div>
+    <div id="otherInputWrap" style="display:none; margin-top:14px;">
+      <input type="text" id="otherInput" placeholder="e.g. Korean BBQ, tacos, ramen..."
+        style="width:100%; padding:12px 16px; border-radius:20px; border:1.5px solid var(--blush); font-family:'Jost',sans-serif; font-size:14px; color:var(--charcoal); outline:none;">
+    </div>
+
+    <div class="nav-row">
+      <button type="button" class="btn-back" data-back="2">← back</button>
+      <button type="button" class="btn btn-primary" id="toStep4" disabled>Continue</button>
+    </div>
+  </div>
+
+  <!-- STEP 4 — SUMMARY -->
+  <div class="step" id="step4">
+    <div class="eyebrow">Last step</div>
+    <h2>Just to confirm</h2>
+    <p class="sub">Here's the plan — say the word and it's official.</p>
+
+    <div class="summary-box">
+      <div class="summary-row">
+        <span class="summary-label">Date</span>
+        <span class="summary-value" id="sumDate">—</span>
+      </div>
+      <div class="summary-row">
+        <span class="summary-label">Time</span>
+        <span class="summary-value" id="sumTime">—</span>
+      </div>
+      <div class="summary-row">
+        <span class="summary-label">Mood</span>
+        <span class="summary-value" id="sumVibe">—</span>
+      </div>
+    </div>
+
+    <div class="nav-row">
+      <button type="button" class="btn-back" data-back="3">← back</button>
+      <button type="button" class="btn btn-primary" id="confirmBtn">Confirm our date 💌</button>
+    </div>
+  </div>
+
+  <!-- FINAL -->
+  <div class="step" id="stepFinal">
+    <div class="confirmed">
+      <span class="seal">💍</span>
+      <h1>It's a date.</h1>
+      <p class="sub" id="finalLine">See you then.</p>
+      <button type="button" class="btn btn-primary" id="restartBtn">Plan another one</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  /* ======= personalize here ======= */
+  const FROM_NAME = "Ahmed";
+  /* ================================= */
+
+  // ---------- ambient petals ----------
+  const petalWrap = document.getElementById('petals');
+  const petalChars = ['❀','✿','♥'];
+  for(let i=0;i<14;i++){
+    const p = document.createElement('span');
+    p.className = 'petal';
+    p.textContent = petalChars[i % petalChars.length];
+    p.style.left = Math.random()*100 + 'vw';
+    p.style.fontSize = (10 + Math.random()*14) + 'px';
+    p.style.color = i % 2 === 0 ? '#C9A24C' : '#A8455B';
+    p.style.animationDuration = (14 + Math.random()*14) + 's';
+    p.style.animationDelay = (Math.random()*14) + 's';
+    petalWrap.appendChild(p);
+  }
+
+  // ---------- state ----------
+  const state = { date: null, dateLabel: null, time: null, vibe: null };
+
+  function goToStep(n){
+    document.querySelectorAll('.step').forEach(s => s.classList.remove('visible'));
+    document.getElementById(n === 5 ? 'stepFinal' : 'step'+n).classList.add('visible');
+    document.querySelectorAll('.bud').forEach(b=>{
+      const step = parseInt(b.dataset.step);
+      b.classList.remove('active','done');
+      if(step < n) b.classList.add('done');
+      else if(step === n) b.classList.add('active');
+    });
+  }
+
+  // ---------- step 1: the ask ----------
+  const maybeBtn = document.getElementById('maybeBtn');
+  const askButtons = document.getElementById('askButtons');
+  let dodgeCount = 0;
+  const maybeTexts = ["Let me think...", "Hmm, still thinking", "Wait, come back-", "Okay okay, but-", "Fine, one more sec..."];
+
+  function dodgeButton(){
+    const wrapRect = askButtons.getBoundingClientRect();
+    maybeBtn.classList.add('dodging');
+    const maxX = wrapRect.width - maybeBtn.offsetWidth - 10;
+    const maxY = 80;
+    const x = Math.max(0, Math.random() * maxX);
+    const y = (Math.random() - 0.5) * maxY;
+    maybeBtn.style.left = x + 'px';
+    maybeBtn.style.top = y + 'px';
+    dodgeCount = Math.min(dodgeCount + 1, maybeTexts.length - 1);
+    maybeBtn.textContent = maybeTexts[dodgeCount];
+  }
+  maybeBtn.addEventListener('mouseenter', dodgeButton);
+  maybeBtn.addEventListener('touchstart', function(e){e.preventDefault();dodgeButton();},{passive:false});
+  maybeBtn.addEventListener('click', (e) => e.preventDefault());
+
+  document.getElementById('yesBtn').addEventListener('click', () => goToStep(2));
+
+  // ---------- step 2: calendar ----------
+  const monthsWrap = document.getElementById('monthsWrap');
+  const weekdayLabels = ['S','M','T','W','T','F','S'];
+  const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+  function buildMonth(year, month){
+    const monthDiv = document.createElement('div');
+    monthDiv.className = 'month';
+
+    const title = document.createElement('div');
+    title.className = 'month-title';
+    title.textContent = monthNames[month] + ' ' + year;
+    monthDiv.appendChild(title);
+
+    const weekdaysDiv = document.createElement('div');
+    weekdaysDiv.className = 'weekdays';
+    weekdayLabels.forEach(w=>{
+      const s = document.createElement('span');
+      s.textContent = w;
+      weekdaysDiv.appendChild(s);
+    });
+    monthDiv.appendChild(weekdaysDiv);
+
+    const daysDiv = document.createElement('div');
+    daysDiv.className = 'days';
+    const firstDay = new Date(year, month, 1).getDay();
+    const daysInMonth = new Date(year, month+1, 0).getDate();
+    const minBookableDate = new Date(2026, 6, 19); // bookings open after July 18, 2026
+    minBookableDate.setHours(0,0,0,0);
+
+    for(let i=0;i<firstDay;i++){
+      const empty = document.createElement('span');
+      empty.className = 'day empty';
+      daysDiv.appendChild(empty);
+    }
+    for(let d=1; d<=daysInMonth; d++){
+      const btn = document.createElement('button');
+      btn.className = 'day';
+      btn.textContent = d;
+      const thisDate = new Date(year, month, d);
+      if(thisDate < minBookableDate){
+        btn.disabled = true;
+      } else {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.day.selected').forEach(x=>x.classList.remove('selected'));
+          btn.classList.add('selected');
+          state.date = thisDate;
+          state.dateLabel = thisDate.toLocaleDateString(undefined, { weekday:'long', month:'long', day:'numeric', year:'numeric' });
+          checkStep2();
+        });
+      }
+      daysDiv.appendChild(btn);
+    }
+    monthDiv.appendChild(daysDiv);
+    return monthDiv;
+  }
+
+  const now = new Date();
+  monthsWrap.appendChild(buildMonth(now.getFullYear(), now.getMonth()));
+  const nextMonthDate = new Date(now.getFullYear(), now.getMonth()+1, 1);
+  monthsWrap.appendChild(buildMonth(nextMonthDate.getFullYear(), nextMonthDate.getMonth()));
+
+  document.querySelectorAll('.chip').forEach(chip=>{
+    chip.addEventListener('click', () => {
+      document.querySelectorAll('.chip.selected').forEach(c=>c.classList.remove('selected'));
+      chip.classList.add('selected');
+      state.time = chip.dataset.time;
+      checkStep2();
+    });
+  });
+
+  function checkStep2(){
+    document.getElementById('toStep3').disabled = !(state.date && state.time);
+  }
+
+  document.getElementById('toStep3').addEventListener('click', () => goToStep(3));
+
+  // ---------- step 3: vibe ----------
+  const otherCard = document.getElementById('otherCard');
+  const otherInputWrap = document.getElementById('otherInputWrap');
+  const otherInput = document.getElementById('otherInput');
+
+  document.querySelectorAll('.vibe-card').forEach(card=>{
+    card.addEventListener('click', () => {
+      document.querySelectorAll('.vibe-card.selected').forEach(c=>c.classList.remove('selected'));
+      card.classList.add('selected');
+      if(card === otherCard){
+        otherInputWrap.style.display = 'block';
+        otherInput.focus();
+        state.vibe = otherInput.value.trim();
+        document.getElementById('toStep4').disabled = state.vibe === '';
+      } else {
+        otherInputWrap.style.display = 'none';
+        state.vibe = card.dataset.vibe;
+        document.getElementById('toStep4').disabled = false;
+      }
+    });
+  });
+
+  otherInput.addEventListener('input', () => {
+    state.vibe = otherInput.value.trim();
+    document.getElementById('toStep4').disabled = state.vibe === '';
+  });
+
+  document.getElementById('toStep4').addEventListener('click', () => {
+    document.getElementById('sumDate').textContent = state.dateLabel;
+    document.getElementById('sumTime').textContent = state.time;
+    document.getElementById('sumVibe').textContent = state.vibe;
+    goToStep(4);
+  });
+
+  // ---------- back buttons ----------
+  document.querySelectorAll('[data-back]').forEach(btn=>{
+    btn.addEventListener('click', () => goToStep(parseInt(btn.dataset.back)));
+  });
+
+  // ---------- confirm ----------
+  document.getElementById('confirmBtn').addEventListener('click', () => {
+    document.getElementById('finalLine').textContent =
+      `${state.dateLabel}, ${state.time} — ${state.vibe}. ${FROM_NAME} will be counting the hours.`;
+    goToStep(5);
+  });
+
+  document.getElementById('restartBtn').addEventListener('click', () => {
+    location.reload();
+  });
+</script>
+
+</body>
+</html>
